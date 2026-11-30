@@ -24,6 +24,31 @@ function reduced() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches
 }
 
+// ---------- a screen height that does not wobble ----------
+// Phone browsers change innerHeight while the address bar slides in and out.
+// Pinned sections are 100svh tall, so measure that instead: it only changes on
+// a real resize or rotation, never mid-scroll.
+let viewProbe = null
+let viewCache = 0
+let viewWidth = 0
+export function viewHeight() {
+  if (typeof window === "undefined") return 1
+  const width = window.innerWidth
+  if (viewCache && width === viewWidth) return viewCache
+  if (!viewProbe) {
+    viewProbe = document.createElement("div")
+    viewProbe.setAttribute("aria-hidden", "true")
+    viewProbe.style.cssText = "position:fixed;top:0;left:0;width:0;height:100vh;height:100svh;visibility:hidden;pointer-events:none"
+    document.body.appendChild(viewProbe)
+    window.addEventListener("resize", () => {
+      viewCache = 0
+    })
+  }
+  viewWidth = width
+  viewCache = viewProbe.offsetHeight || window.innerHeight || 1
+  return viewCache
+}
+
 // ---------- remember where the visitor was, so a refresh keeps them there ----------
 const MEMORY_KEY = "siriz-scroll"
 

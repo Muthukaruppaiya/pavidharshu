@@ -2,8 +2,8 @@ import { useEffect, useState, useRef } from "react"
 import { createPortal } from "react-dom"
 import ProcessRoom from "../components/ProcessRoom"
 import RoomView from "../components/RoomView"
-import { projects, studio } from "../data/site"
-import { addScrollGuard, easeOutExpo, getLenis, useReveal, useSmooth } from "../scroll"
+import { media, projects, studio } from "../data/site"
+import { addScrollGuard, easeOutExpo, getLenis, useReveal, useSmooth, viewHeight } from "../scroll"
 import { useTitle } from "../useTitle"
 
 function reduced() {
@@ -250,7 +250,7 @@ export default function Home() {
     const tick = () => {
       if (!running) return
       const rect = section.getBoundingClientRect()
-      const view = window.innerHeight || 1
+      const view = viewHeight()
       const total = Math.max(1, section.offsetHeight - view)
       // The on-screen rect decides where the picture is pinned. While the portfolio's
       // curved reveal slides over this section it pins the section with a transform,
@@ -358,6 +358,7 @@ export default function Home() {
       <PortfolioStage />
       <WhyPage />
       <CyclePage />
+      <BeforeAfterPage />
       <RecognitionPage />
       <InstagramPage />
     </>
@@ -426,22 +427,49 @@ function rise(start, end, value) {
   return t * t * (3 - 2 * t)
 }
 
-// One finished Siriz room behind each reason. The photo stays tucked until the card is opened.
-const WHY_ROOMS = [
-  projects[0].images[0],
-  projects[0].images[4],
-  projects[1].images[0],
-  projects[1].images[3],
-  projects[2].images[0],
-  projects[2].images[3],
-  projects[3].images[0],
-  projects[4].images[0],
-]
+// The cursor lights the gold rim of whichever tile it is near.
+function spotlight(event) {
+  event.currentTarget.querySelectorAll(".why-tile").forEach((tile) => {
+    const rect = tile.getBoundingClientRect()
+    tile.style.setProperty("--x", `${event.clientX - rect.left}px`)
+    tile.style.setProperty("--y", `${event.clientY - rect.top}px`)
+  })
+}
 
 function WhyContent({ face = false }) {
   // Both copies use the same tags so they rise together. The face copy is what
   // shows through the letters; it is aria-hidden and inert.
   const reasons = [...WHY_LEFT, ...WHY_RIGHT]
+  const gridRef = useRef(null)
+
+  // Touch screens have no hover, so the tiles take turns lighting up while the
+  // board is on screen. The face copy stays still so the swap is seamless.
+  useEffect(() => {
+    const grid = gridRef.current
+    if (face || !grid || reduced() || !window.matchMedia("(hover: none)").matches) return undefined
+    const tiles = [...grid.querySelectorAll(".why-tile")]
+    let lit = -1
+    let timer = 0
+    const story = grid.closest(".why-story")
+    const next = () => {
+      // wait until the real page has come out of the letters
+      if (story && !story.classList.contains("is-open")) return
+      tiles[lit]?.classList.remove("is-lit")
+      lit = (lit + 1) % tiles.length
+      tiles[lit].classList.add("is-lit")
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      window.clearInterval(timer)
+      if (!entry.isIntersecting) return
+      timer = window.setInterval(next, 1800)
+    }, { threshold: 0.25 })
+    observer.observe(grid)
+    return () => {
+      observer.disconnect()
+      window.clearInterval(timer)
+    }
+  }, [face])
+
   return (
     <div className="mb-wrap" data-face={face ? "true" : undefined}>
       <div className="mb-ruler" aria-hidden="true" />
@@ -460,25 +488,20 @@ function WhyContent({ face = false }) {
           </p>
         </div>
       </header>
-      <div className={`mb-list${face ? " is-face" : ""}`}>
-        {reasons.map((item, index) => {
-          const room = WHY_ROOMS[index]
-          return (
-            <article className="why-step" key={item.title} style={{ "--i": index }} tabIndex={face ? undefined : 0}>
-              <div className="why-step-media">
-                <img src={room.src} alt="" loading="lazy" draggable={false} />
-              </div>
-              <span className="why-step-num">{pad(index + 1)}</span>
-              <div className="why-step-copy">
-                <span className="why-step-ic" aria-hidden="true">
-                  <svg viewBox="0 0 24 24">{item.mark}</svg>
-                </span>
-                <h3>{item.title}</h3>
-                <p>{item.body}</p>
-              </div>
-            </article>
-          )
-        })}
+      <div className={`mb-grid${face ? " is-face" : ""}`} ref={gridRef} onPointerMove={face ? undefined : spotlight}>
+        {reasons.map((item, index) => (
+          <article className="why-tile" key={item.title} style={{ "--i": index }} tabIndex={face ? undefined : 0}>
+            <div className="why-tile-top">
+              <span className="why-tile-ic" aria-hidden="true">
+                <svg viewBox="0 0 24 24">{item.mark}</svg>
+              </span>
+              <span className="why-tile-no">{pad(index + 1)}</span>
+            </div>
+            <h3>{item.title}</h3>
+            <p>{item.body}</p>
+            <i className="why-tile-bar" aria-hidden="true" />
+          </article>
+        ))}
       </div>
       <p className="mb-foot">Siriz Interiors · Feel your comfort</p>
     </div>
@@ -554,7 +577,7 @@ function WhyPage() {
     }
 
     const measure = () => {
-      const view = window.innerHeight || 1
+      const view = viewHeight()
       if (pinRef.current) pinRef.current.style.height = still ? `${view}px` : `${view * 3}px`
       line.style.transform = "none"
       line.style.fontSize = "100px"
@@ -582,7 +605,7 @@ function WhyPage() {
 
     const draw = () => {
       if (still) return
-      const view = stage.clientHeight || window.innerHeight || 1
+      const view = stage.clientHeight || viewHeight()
       const local = window.scrollY - root.offsetTop
       const t = clamp(local / (2 * view))
       const scale = Math.exp(Math.log(metrics.smax) * Math.pow(t, 1.6))
@@ -612,14 +635,20 @@ function WhyPage() {
       frame = requestAnimationFrame(draw)
     }
 
+    let sized = ""
     const relayout = () => {
+      const size = `${window.innerWidth}x${viewHeight()}`
+      if (size === sized) return
+      sized = size
       measure()
       draw()
     }
-    measure()
-    draw()
+    relayout()
     const ready = document.fonts?.ready
-    if (ready && ready.then) ready.then(relayout)
+    if (ready && ready.then) ready.then(() => {
+      sized = ""
+      relayout()
+    })
     window.addEventListener("scroll", onScroll, { passive: true })
     window.addEventListener("resize", relayout)
     // Follow Lenis inside its own frame so the swap lands on the same frame.
@@ -848,7 +877,7 @@ function CyclePage() {
     let frame = 0
     let lastY = window.scrollY
     const place = () => {
-      const view = window.innerHeight || 1
+      const view = viewHeight()
       root.style.height = `${view * (1 + CYCLE.length * 0.75)}px`
       if (sticky) sticky.style.height = `${view}px`
       const span = Math.max(1, root.offsetHeight - view)
@@ -880,7 +909,7 @@ function CyclePage() {
   const open = (index) => {
     const root = rootRef.current
     if (!root) return
-    const view = window.innerHeight || 1
+    const view = viewHeight()
     const span = Math.max(1, root.offsetHeight - view)
     const top = root.offsetTop + ((index + 1) / CYCLE.length) * span
     const lenis = getLenis()
@@ -937,6 +966,213 @@ function CyclePage() {
               {CYCLE.map((item, index) => (
                 <i key={item.n} className={index <= active ? "is-on" : ""} style={{ "--ink": item.color }} />
               ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+// ---------- before / after ----------
+// `after` is the finished Siriz room. Add a real site photo as `before` for any
+// room and it is shown as is; until then the before side is the same frame
+// drained of colour and finish.
+const BA_ROOMS = [
+  { name: "Entrance", note: "Foyer partition, art wall and lighting", after: media("img/projectwise-gallery-images/project -4/project-four-img-8.jpg") },
+  { name: "Living Room", note: "TV wall, false ceiling and seating", after: media("img/projectwise-gallery-images/project -1/project-one-img-10.jpg") },
+  { name: "Kitchen", note: "Modular kitchen with tall storage", after: media("img/projectwise-gallery-images/project -3/project-three-img-1.jpg") },
+  { name: "Dining Area", note: "Dining set, crockery unit and pendant", after: media("img/projectwise-gallery-images/project -5/project-five-img-7.jpg") },
+  { name: "Master Bedroom", note: "Bed wall, wardrobe and study corner", after: media("img/projectwise-gallery-images/project -4/project-four-img-5.jpg") },
+  { name: "Guest Bedroom", note: "Panelled bed wall and soft lighting", after: media("img/projectwise-gallery-images/project -3/project-three-img-3.jpg") },
+  { name: "Pooja Room", note: "Carved doors and a lit mandir", after: media("img/projectwise-gallery-images/project -4/project-four-img-4.jpg") },
+  { name: "Home Theatre", note: "Recliners, screen wall and acoustics", after: media("img/projectwise-gallery-images/project -5/project-five-img-11.jpg") },
+]
+
+function BeforeAfterPage() {
+  const [active, setActive] = useState(0)
+  const frameRef = useRef(null)
+  const handleRef = useRef(null)
+  const posRef = useRef(50)
+  const tweenRef = useRef(0)
+  const seenRef = useRef(false)
+  const room = BA_ROOMS[active]
+
+  const setPos = (value) => {
+    const pos = Math.min(100, Math.max(0, value))
+    posRef.current = pos
+    frameRef.current?.style.setProperty("--ba", `${pos}%`)
+    handleRef.current?.setAttribute("aria-valuenow", String(Math.round(pos)))
+  }
+
+  // Glide the handle through a short sweep so the split reads at a glance.
+  const sweep = (points) => {
+    cancelAnimationFrame(tweenRef.current)
+    if (reduced()) {
+      setPos(points.at(-1))
+      return
+    }
+    let leg = 0
+    let from = posRef.current
+    let start = performance.now()
+    const step = (now) => {
+      const to = points[leg]
+      const t = Math.min(1, (now - start) / 720)
+      const e = t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2
+      setPos(from + (to - from) * e)
+      if (t < 1) {
+        tweenRef.current = requestAnimationFrame(step)
+      } else if (leg < points.length - 1) {
+        leg += 1
+        from = to
+        start = now
+        tweenRef.current = requestAnimationFrame(step)
+      }
+    }
+    tweenRef.current = requestAnimationFrame(step)
+  }
+
+  // First time the section comes into view, show what the handle does.
+  useEffect(() => {
+    const frame = frameRef.current
+    if (!frame) return undefined
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting || seenRef.current) return
+      seenRef.current = true
+      sweep([22, 78, 50])
+    }, { threshold: 0.6 })
+    observer.observe(frame)
+    return () => {
+      observer.disconnect()
+      cancelAnimationFrame(tweenRef.current)
+    }
+  }, [])
+
+  // Warm the next and previous rooms so switching never shows a blank frame.
+  useEffect(() => {
+    ;[active + 1, active - 1].forEach((index) => {
+      const next = BA_ROOMS[(index + BA_ROOMS.length) % BA_ROOMS.length]
+      const img = new Image()
+      img.src = next.after
+    })
+  }, [active])
+
+  const choose = (index) => {
+    const next = (index + BA_ROOMS.length) % BA_ROOMS.length
+    if (next === active) return
+    setActive(next)
+    if (seenRef.current) sweep([posRef.current > 50 ? 32 : 68, 50])
+  }
+
+  const fromPointer = (event) => {
+    const rect = frameRef.current.getBoundingClientRect()
+    setPos(((event.clientX - rect.left) / rect.width) * 100)
+  }
+  const onPointerDown = (event) => {
+    if (event.button !== 0) return
+    cancelAnimationFrame(tweenRef.current)
+    event.currentTarget.setPointerCapture(event.pointerId)
+    frameRef.current.classList.add("is-dragging")
+    fromPointer(event)
+  }
+  const onPointerMove = (event) => {
+    if (!event.currentTarget.hasPointerCapture(event.pointerId)) return
+    fromPointer(event)
+  }
+  const onPointerEnd = () => frameRef.current?.classList.remove("is-dragging")
+  const onKey = (event) => {
+    const moves = { ArrowLeft: -5, ArrowRight: 5, ArrowDown: -5, ArrowUp: 5 }
+    if (event.key in moves) setPos(posRef.current + moves[event.key])
+    else if (event.key === "Home") setPos(0)
+    else if (event.key === "End") setPos(100)
+    else return
+    event.preventDefault()
+    cancelAnimationFrame(tweenRef.current)
+  }
+
+  return (
+    <section className="ba-page" id="before-after" aria-label="Before and after" data-tone="dark">
+      <div className="ba-inner">
+        <header className="ba-head">
+          <div>
+            <p className="ba-kicker" data-reveal>Before &amp; After</p>
+            <h2 className="ba-title" data-reveal style={{ "--d": "0.06s" }}>Every room, <em>reimagined.</em></h2>
+          </div>
+          <p className="ba-lead" data-reveal style={{ "--d": "0.12s" }}>
+            Pick a room, then drag the handle to see it before and after. Every space in the house, designed end to end.
+          </p>
+        </header>
+
+        <div className="ba-body">
+          <ol className="ba-list">
+            {BA_ROOMS.map((item, index) => (
+              <li key={item.name}>
+                <button
+                  type="button"
+                  className={`ba-room ${index === active ? "is-active" : ""}`}
+                  aria-pressed={index === active}
+                  onClick={() => choose(index)}
+                >
+                  <span className="ba-no">{pad(index + 1)}</span>
+                  <span className="ba-name">{item.name}</span>
+                  <svg className="ba-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                </button>
+              </li>
+            ))}
+          </ol>
+
+          <div className="ba-stage">
+            <div
+              className="ba-frame"
+              ref={frameRef}
+              style={{ "--ba": "50%" }}
+              onPointerDown={onPointerDown}
+              onPointerMove={onPointerMove}
+              onPointerUp={onPointerEnd}
+              onPointerCancel={onPointerEnd}
+            >
+              <div className="ba-shot" key={active}>
+                <img className="ba-after" src={room.after} alt={`${room.name} after, designed by Siriz Interiors`} draggable="false" />
+                <img
+                  className={`ba-before ${room.before ? "is-photo" : ""}`}
+                  src={room.before || room.after}
+                  alt={`${room.name} before`}
+                  draggable="false"
+                />
+              </div>
+              <span className="ba-tag is-before" aria-hidden="true">Before</span>
+              <span className="ba-tag is-after" aria-hidden="true">After</span>
+              <div className="ba-line" aria-hidden="true" />
+              <button
+                type="button"
+                className="ba-handle"
+                ref={handleRef}
+                role="slider"
+                aria-label={`${room.name}: before and after`}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={50}
+                aria-valuetext="Drag to compare"
+                onKeyDown={onKey}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5" /></svg>
+              </button>
+            </div>
+
+            <div className="ba-foot">
+              <div className="ba-caption" key={active}>
+                <strong>{room.name}</strong>
+                <span>{room.note}</span>
+              </div>
+              <div className="ba-pager">
+                <span className="ba-count"><b>{pad(active + 1)}</b> / {pad(BA_ROOMS.length)}</span>
+                <button type="button" className="ba-step" aria-label="Previous room" onClick={() => choose(active - 1)}>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+                </button>
+                <button type="button" className="ba-step" aria-label="Next room" onClick={() => choose(active + 1)}>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -1443,7 +1679,7 @@ function PortfolioStage() {
     const ambient = [...root.querySelectorAll(".folio-ambient img")]
     let frame = 0
     const draw = () => {
-      const view = window.innerHeight || 1
+      const view = viewHeight()
       const span = Math.max(1, root.offsetHeight - view)
       const progress = Math.min(1, Math.max(0, (window.scrollY - root.offsetTop) / span))
       const ready = root.dataset.folioReady === "1"
@@ -1501,7 +1737,7 @@ function PortfolioStage() {
     }
     const step = (direction) => {
       if (root.dataset.folioReady !== "1") return
-      const view = window.innerHeight || 1
+      const view = viewHeight()
       const span = Math.max(1, root.offsetHeight - view)
       const jump = span / Math.max(1, projects.length - 1)
       const index = Math.round((window.scrollY - root.offsetTop) / jump)
@@ -1708,7 +1944,7 @@ function useCurvedReveal() {
 
     let frame = 0
     const place = () => {
-      const view = window.innerHeight || 1
+      const view = viewHeight()
       const top = curve.getBoundingClientRect().top
       const entering = top > 0 && top < view
       if (!entering) {
@@ -1800,7 +2036,7 @@ function usePageTurn(transportRef) {
 
     const reelRange = () => {
       const reel = document.querySelector(".enter-reel")
-      const view = window.innerHeight || 1
+      const view = viewHeight()
       if (!reel) return { start: 0, end: 0 }
       return { start: reel.offsetTop, end: reel.offsetTop + reel.offsetHeight - view }
     }
@@ -1832,7 +2068,7 @@ function usePageTurn(transportRef) {
     // the portfolio curtain, each project card, the Why Siriz zoom, each screen of
     // its content panel, each Work Process step, Recognition and the footer.
     const pageStops = () => {
-      const view = window.innerHeight || 1
+      const view = viewHeight()
       const stops = []
       const folio = document.querySelector(".folio-stage")
       if (folio) {
@@ -1851,21 +2087,11 @@ function usePageTurn(transportRef) {
         const sheet = why.querySelector(":scope > .why-sheet")
         // One glide runs the whole zoom and lands with the content panel at the top.
         const start = sheet ? sheet.getBoundingClientRect().top + window.scrollY : end
-        const cards = sheet ? [...sheet.querySelectorAll(".mb-list:not(.is-face) .why-step")] : []
-        // One stop per card, so a scroll eases the next card onto the stack
-        // instead of jumping across several at once.
-        if (cards.length) {
-          cards.forEach((card) => {
-            const sticky = parseFloat(getComputedStyle(card).top) || 0
-            const cardTop = card.getBoundingClientRect().top + window.scrollY
-            const land = Math.round(cardTop - sticky)
-            if (land > start + 24 && land < end - 24) stops.push(land)
-          })
-        } else {
-          const steps = Math.max(1, Math.ceil((end - start) / (view * 0.85)))
-          for (let index = 0; index < steps; index += 1) stops.push(start + ((end - start) * index) / steps)
-        }
-        stops.push(end)
+        // The reasons fit on about a screen, so the panel needs only a step or two.
+        const steps = Math.max(1, Math.ceil((end - start) / (view * 0.85)))
+        for (let index = 0; index < steps; index += 1) stops.push(start + ((end - start) * index) / steps)
+        // When the board nearly fits, stop once with its heading in view.
+        if (end - start > view * 0.25) stops.push(end)
       }
       const cycle = document.querySelector(".cycle-page")
       if (cycle) {
@@ -1874,13 +2100,17 @@ function usePageTurn(transportRef) {
         // Step i shows at the same spot whichever way you scroll.
         for (let index = 1; index <= CYCLE.length; index += 1) stops.push(cycle.offsetTop + (index / CYCLE.length) * span)
       }
+      const compare = document.querySelector(".ba-page")
+      if (compare) stops.push(compare.offsetTop)
       const award = document.querySelector(".award-page")
       if (award) stops.push(award.offsetTop)
       const instagram = document.querySelector(".ig-page")
       if (instagram) stops.push(instagram.offsetTop)
       stops.push(Math.max(0, document.documentElement.scrollHeight - view))
       const first = folio ? folio.offsetTop : 0
-      return [...new Set(stops.map((stop) => Math.round(stop)))].filter((stop) => stop >= first).sort((x, z) => x - z)
+      const sorted = [...new Set(stops.map((stop) => Math.round(stop)))].filter((stop) => stop >= first).sort((x, z) => x - z)
+      // Stops a few pixels apart would cost a scroll that barely moves; keep the later one.
+      return sorted.filter((stop, index) => index === sorted.length - 1 || sorted[index + 1] - stop > 40)
     }
 
     const pageTarget = (direction) => {
@@ -1895,7 +2125,7 @@ function usePageTurn(transportRef) {
     const goPage = (direction) => {
       const target = pageTarget(direction)
       if (target == null) return false
-      const view = window.innerHeight || 1
+      const view = viewHeight()
       const distance = Math.abs(target - window.scrollY) / view
       const duration = Math.min(1900, Math.max(1200, 900 + distance * 420))
       if (!glide(target, duration)) holdWheel(380)
@@ -2032,7 +2262,7 @@ function usePageTurn(transportRef) {
       touchX = event.touches[0].clientX
     }
     // A mostly sideways swipe on the award rail moves the rail only.
-    const railSwipe = (event, point) => Boolean(event.target?.closest?.(".award-rail, .ig-track"))
+    const railSwipe = (event, point) => Boolean(event.target?.closest?.(".award-rail, .ig-track, .ba-frame, .ba-list"))
       && Math.abs(point.clientX - touchX) > Math.abs(point.clientY - touchY)
 
     const onTouchMove = (event) => {

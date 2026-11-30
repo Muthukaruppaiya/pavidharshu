@@ -1,36 +1,41 @@
 import { useEffect, useRef, useState } from "react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
-import { studio } from "../data/site"
+import { media, projects } from "../data/site"
 import { useScrollFrame, useSmooth } from "../scroll"
 
+// In the order they appear on the page.
 const pages = [
-  { id: "home", label: "Home", icon: "M4 11.5 12 4l8 7.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z" },
-  { id: "works", label: "Our Works", icon: "M5 5h6v6H5zM13 5h6v6h-6zM5 13h6v6H5zM13 13h6v6h-6z" },
-  { id: "why", label: "Why Siriz", icon: "M12 4l1.6 4.2L18 10l-4.4 1.8L12 16l-1.6-4.2L6 10l4.4-1.8z" },
-  { id: "process", label: "Work Process", icon: "M5 7h14M5 12h14M5 17h9" },
-  { id: "recognition", label: "Recognition", icon: "M8 4h8v3a4 4 0 0 1-8 0zM8 6H6v1a3 3 0 0 0 3 3M16 6h2v1a3 3 0 0 1-3 3M12 14v3M9 20h6" },
-  { id: "instagram", label: "Instagram", icon: "M7 4.5h10a2.5 2.5 0 0 1 2.5 2.5v10a2.5 2.5 0 0 1-2.5 2.5H7a2.5 2.5 0 0 1-2.5-2.5V7A2.5 2.5 0 0 1 7 4.5zM12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM16.4 7.6h.01" },
+  { id: "home", label: "Home", note: "The walkthrough", image: "/walk-mobile/frame-001.jpg" },
+  { id: "works", label: "Our Works", note: "Five finished homes", image: projects[0].cover },
+  { id: "why", label: "Why Siriz", note: "Materials, made to last", image: projects[2].images[1].src },
+  { id: "process", label: "Work Process", note: "From first call to move-in", image: projects[1].images[2].src },
+  { id: "before-after", label: "Before & After", note: "Every room, reimagined", image: media("img/projectwise-gallery-images/project -3/project-three-img-1.jpg") },
+  { id: "recognition", label: "Recognition", note: "Four honours", image: "/awards/award-1.jpg" },
+  { id: "instagram", label: "Instagram", note: "Reels from our sites", image: projects[4].images[3].src },
 ]
 
-export default function Header() {
-  const { pathname, hash } = useLocation()
-  const navigate = useNavigate()
-  const currentPage = (hash || "#home").slice(1)
+/** The page section the visitor is looking at right now. */
+function sectionInView() {
+  const mid = window.scrollY + window.innerHeight * 0.4
+  let current = "home"
+  pages.forEach((page) => {
+    const node = document.getElementById(page.id)
+    if (node && node.offsetTop <= mid) current = page.id
+  })
+  return current
+}
 
-  const goTo = (event, id) => {
-    event.preventDefault()
-    setOpen(false)
-    navigate(`/#${id}`)
-    window.setTimeout(() => {
-      const node = document.getElementById(id)
-      const top = node ? node.getBoundingClientRect().top + window.scrollY : 0
-      window.scrollTo({ top, behavior: "smooth" })
-    }, 90)
-  }
+export default function Header() {
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
   const api = useSmooth()
   const [open, setOpen] = useState(false)
   const [light, setLight] = useState(false)
+  const [current, setCurrent] = useState("home")
+  const [preview, setPreview] = useState("home")
   const skipLock = useRef(true)
+  const listRef = useRef(null)
+  const pillRef = useRef(null)
 
   useScrollFrame(() => {
     const nodes = document.querySelectorAll("[data-header='light']")
@@ -41,6 +46,31 @@ export default function Header() {
     })
     setLight((value) => (value === over ? value : over))
   })
+
+  const toggle = () => {
+    if (!open) {
+      const here = pathname === "/" ? sectionInView() : ""
+      setCurrent(here)
+      setPreview(here || "home")
+    }
+    setOpen((value) => !value)
+  }
+
+  // Jump while the menu still covers the page, so it slides away onto the
+  // chosen section instead of scrolling the whole house past the visitor.
+  const goTo = (event, id) => {
+    event.preventDefault()
+    if (pathname !== "/") {
+      setOpen(false)
+      navigate(`/#${id}`)
+      return
+    }
+    const node = document.getElementById(id)
+    const top = id === "home" || !node ? 0 : node.offsetTop
+    document.body.dataset.scrollY = String(top)
+    window.history.replaceState(null, "", `/#${id}`)
+    setOpen(false)
+  }
 
   useEffect(() => {
     setOpen(false)
@@ -64,6 +94,24 @@ export default function Header() {
     return () => window.removeEventListener("keydown", onKey)
   }, [open])
 
+  // Slide the glass pill onto the item being pointed at (or the current page).
+  useEffect(() => {
+    const list = listRef.current
+    const pill = pillRef.current
+    if (!list || !pill) return undefined
+    const item = list.querySelector(`[data-page="${preview}"]`)
+    if (!item) return undefined
+    const place = () => {
+      pill.style.transform = `translateY(${item.offsetTop}px)`
+      pill.style.height = `${item.offsetHeight}px`
+    }
+    place()
+    window.addEventListener("resize", place)
+    return () => window.removeEventListener("resize", place)
+  }, [preview, open])
+
+  const shown = pages.find((page) => page.id === preview) || pages[0]
+
   return (
     <>
       <header className={`site-header ${light && !open ? "is-light" : ""} ${open ? "is-open" : ""}`}>
@@ -75,7 +123,7 @@ export default function Header() {
           type="button"
           aria-label={open ? "Close menu" : "Open menu"}
           aria-expanded={open}
-          onClick={() => setOpen((value) => !value)}
+          onClick={toggle}
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path className="nav-bar nav-bar-a" d="M5 9h14" />
@@ -88,52 +136,44 @@ export default function Header() {
         aria-hidden={!open}
         {...(!open ? { inert: "" } : {})}
       >
-        <div className="menu-sheet">
-          <p className="menu-hello">Where should we begin?</p>
-          <nav className="menu-rows" aria-label="Pages">
-            {pages.map((page) => (
-              <Link
-                key={page.id}
-                to={`/#${page.id}`}
-                className={`glass-row ${currentPage === page.id ? "is-current" : ""}`}
-                onClick={(event) => goTo(event, page.id)}
-              >
-                <span className="glass-ico" aria-hidden="true">
-                  <svg viewBox="0 0 24 24"><path d={page.icon} /></svg>
-                </span>
-                <span>{page.label}</span>
-                <svg className="glass-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
-              </Link>
-            ))}
-            <a className="glass-row" href={studio.phoneHref}>
-              <span className="glass-ico" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><path d="M8 4h3l1.2 3.2-1.8 1.1a12 12 0 0 0 5.3 5.3l1.1-1.8L20 13v3a2 2 0 0 1-2.2 2A16 16 0 0 1 4 6.2 2 2 0 0 1 6 4z" /></svg>
-              </span>
-              <span>{studio.phone}</span>
-              <svg className="glass-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
-            </a>
-            <a className="glass-row" href={`mailto:${studio.email}`}>
-              <span className="glass-ico" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><path d="M4 6h16v12H4zM4 7l8 6 8-6" /></svg>
-              </span>
-              <span>{studio.email}</span>
-              <svg className="glass-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
-            </a>
-            <a className="glass-row" href={studio.instagram} target="_blank" rel="noreferrer">
-              <span className="glass-ico" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4" /><circle cx="12" cy="12" r="3.5" /><circle cx="17.2" cy="6.8" r="0.8" /></svg>
-              </span>
-              <span>Instagram</span>
-              <svg className="glass-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
-            </a>
-            <a className="glass-row" href={studio.youtube} target="_blank" rel="noreferrer">
-              <span className="glass-ico" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><path d="M4 8.5a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3zM11 9.5v5l4.5-2.5z" /></svg>
-              </span>
-              <span>YouTube</span>
-              <svg className="glass-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
-            </a>
+        <div className="menu-veil" aria-hidden="true" />
+        <div className="menu-shell">
+          <nav className="menu-nav menu-glass" aria-label="Pages">
+            <p className="menu-kicker">Where should we begin?</p>
+            <ol className="menu-list" ref={listRef} onMouseLeave={() => setPreview(current || "home")}>
+              <li className="menu-pill" ref={pillRef} aria-hidden="true" role="presentation" />
+              {pages.map((page, index) => (
+                <li key={page.id} style={{ "--i": index }} data-page={page.id}>
+                  <Link
+                    to={`/#${page.id}`}
+                    className={`menu-item ${current === page.id ? "is-current" : ""}`}
+                    aria-current={current === page.id ? "location" : undefined}
+                    onClick={(event) => goTo(event, page.id)}
+                    onMouseEnter={() => setPreview(page.id)}
+                    onFocus={() => setPreview(page.id)}
+                  >
+                    <span className="menu-no">{String(index + 1).padStart(2, "0")}</span>
+                    <span className="menu-label">{page.label}</span>
+                    <span className="menu-note">{page.note}</span>
+                    <svg className="menu-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                  </Link>
+                </li>
+              ))}
+            </ol>
           </nav>
+
+          <aside className="menu-aside">
+            <figure className="menu-preview menu-glass" aria-hidden="true">
+              {pages.map((page) => (
+                <img key={page.id} src={page.image} alt="" className={page.id === shown.id ? "is-shown" : ""} loading="lazy" />
+              ))}
+              <figcaption>
+                <span>{shown.label}</span>
+                <em>{shown.note}</em>
+              </figcaption>
+            </figure>
+
+          </aside>
         </div>
       </div>
     </>

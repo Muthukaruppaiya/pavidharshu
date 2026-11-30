@@ -52,14 +52,14 @@ function canvasTexture(size, draw, repeat = 1) {
 function woodFloor() {
   const rand = seeded(7)
   return canvasTexture(1024, (ctx, size) => {
-    const rows = 8
+    const rows = 10
     const h = size / rows
     for (let row = 0; row < rows; row += 1) {
       let x = -rand() * size * 0.6
       while (x < size) {
         const len = size * (0.45 + rand() * 0.5)
-        const tone = 160 + rand() * 18
-        ctx.fillStyle = `rgb(${tone + 34}, ${tone * 0.7 + 18}, ${tone * 0.44})`
+        const tone = 150 + rand() * 34
+        ctx.fillStyle = `rgb(${tone + 30}, ${tone * 0.76 + 14}, ${tone * 0.52 + 4})`
         ctx.fillRect(x, row * h, len, h)
         ctx.globalAlpha = 0.11
         for (let g = 0; g < 34; g += 1) {
@@ -71,15 +71,27 @@ function woodFloor() {
           ctx.bezierCurveTo(x + len * 0.3, gy + (rand() - 0.5) * 8, x + len * 0.7, gy + (rand() - 0.5) * 8, x + len, gy + (rand() - 0.5) * 4)
           ctx.stroke()
         }
+        // an occasional knot
+        if (rand() > 0.7) {
+          const kx = x + len * (0.2 + rand() * 0.6)
+          const ky = row * h + h * (0.3 + rand() * 0.4)
+          ctx.globalAlpha = 0.35
+          ctx.fillStyle = "#5a3718"
+          ctx.beginPath()
+          ctx.ellipse(kx, ky, 6 + rand() * 6, 2.5 + rand() * 2, 0, 0, Math.PI * 2)
+          ctx.fill()
+        }
         ctx.globalAlpha = 1
-        ctx.fillStyle = "rgba(60, 36, 18, 0.55)"
+        ctx.fillStyle = "rgba(48, 28, 14, 0.7)"
         ctx.fillRect(x + len - 2, row * h, 2, h)
         x += len
       }
-      ctx.fillStyle = "rgba(60, 36, 18, 0.5)"
+      ctx.fillStyle = "rgba(48, 28, 14, 0.65)"
       ctx.fillRect(0, row * h, size, 2)
+      ctx.fillStyle = "rgba(255, 236, 205, 0.12)"
+      ctx.fillRect(0, row * h + 2, size, 1)
     }
-  }, 2.4)
+  }, 2)
 }
 
 function marble() {
@@ -239,7 +251,7 @@ function buildScene(scene, { lowPower }) {
   }
 
   const mat = {
-    floor: std({ map: tex.wood, roughness: 0.55, metalness: 0 }),
+    floor: std({ map: tex.wood, roughness: 0.42, metalness: 0 }),
     wallL: std({ map: tex.plaster, roughness: 0.95 }),
     wallR: std({ map: tex.plaster2, roughness: 0.95 }),
     trim: std({ color: "#f7f2ea", roughness: 0.6 }),
@@ -264,6 +276,10 @@ function buildScene(scene, { lowPower }) {
     shade: std({ color: "#c9a25a", roughness: 0.35, metalness: 0.85, side: THREE.DoubleSide }),
     bulb: std({ color: "#fff4d6", emissive: new THREE.Color("#ffd88a"), emissiveIntensity: 0 }),
     cord: std({ color: "#1c1712", roughness: 0.8 }),
+    slat: std({ color: "#8a5a36", roughness: 0.5 }),
+    curtain: std({ color: "#ece3d3", roughness: 1, side: THREE.DoubleSide }),
+    lampShade: std({ color: "#f3e6cc", roughness: 0.9, emissive: new THREE.Color("#ffcf8a"), emissiveIntensity: 0, side: THREE.DoubleSide }),
+    cove: std({ color: "#fff1d6", emissive: new THREE.Color("#ffc977"), emissiveIntensity: 0 }),
     ghost: keep(new THREE.MeshBasicMaterial({ color: "#7fb2ea", transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })),
     ghostFloor: keep(new THREE.MeshBasicMaterial({ color: "#7fb2ea", transparent: true, opacity: 0, depthWrite: false })),
   }
@@ -330,6 +346,26 @@ function buildScene(scene, { lowPower }) {
   ground.rotation.x = -Math.PI / 2
   ground.position.set(-0.2, -0.02, -0.2)
   scene.add(ground)
+
+  // soft darkening where the floor meets the walls, as real rooms have
+  const aoTex = keep(canvasTexture(64, (ctx, size) => {
+    const g = ctx.createLinearGradient(0, 0, 0, size)
+    g.addColorStop(0, "rgba(30,18,10,0.55)")
+    g.addColorStop(0.35, "rgba(30,18,10,0.18)")
+    g.addColorStop(1, "rgba(30,18,10,0)")
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, size, size)
+  }))
+  aoTex.wrapS = THREE.ClampToEdgeWrapping
+  aoTex.wrapT = THREE.ClampToEdgeWrapping
+  const aoMat = keep(new THREE.MeshBasicMaterial({ map: aoTex, transparent: true, opacity: 0, depthWrite: false }))
+  const aoBack = new THREE.Mesh(keep(new THREE.PlaneGeometry(ROOM, 0.7)), aoMat)
+  aoBack.rotation.x = -Math.PI / 2
+  aoBack.position.set(0, 0.003, -HALF + 0.35)
+  const aoLeft = new THREE.Mesh(keep(new THREE.PlaneGeometry(ROOM, 0.7)), aoMat)
+  aoLeft.rotation.set(-Math.PI / 2, 0, -Math.PI / 2)
+  aoLeft.position.set(-HALF + 0.35, 0.0031, 0)
+  scene.add(aoBack, aoLeft)
 
   // ---------- shell: floor, walls with a window, door ----------
   const floor = mesh(keep(new THREE.PlaneGeometry(ROOM, ROOM)), mat.floor, 0, 0, 0, { shadow: false, rx: -Math.PI / 2 })
@@ -466,6 +502,40 @@ function buildScene(scene, { lowPower }) {
     g.add(mesh(keep(new THREE.CylinderGeometry(0.05, 0.04, 0.1, 16)), mat.pot, -0.68, 0.495, 0.42))
   })
 
+  piece("panel", 1, (g) => {
+    // fluted walnut panelling behind the TV
+    for (let x = -0.24; x <= 1.25; x += 0.075) g.add(mesh(box(0.05, 2.62, 0.03, 0.008), mat.slat, x, 1.31, -HALF + 0.018))
+    g.add(mesh(box(1.58, 0.04, 0.06), mat.walnut, 0.5, 2.64, -HALF + 0.03))
+  })
+  piece("decor", 4, (g) => {
+    // linen curtains either side of the window, with soft folds
+    ;[win.z0 - 0.22, win.z1 + 0.22].forEach((z) => {
+      const geometry = keep(new THREE.PlaneGeometry(0.42, 2.5, 28, 1))
+      const pos = geometry.attributes.position
+      for (let i = 0; i < pos.count; i += 1) pos.setZ(i, Math.sin(pos.getX(i) * 46) * 0.025)
+      geometry.computeVertexNormals()
+      g.add(mesh(geometry, mat.curtain, -HALF + 0.07, 1.3, z, { ry: Math.PI / 2 }))
+    })
+    g.add(mesh(keep(new THREE.CylinderGeometry(0.012, 0.012, ww + 1.1, 10)), mat.brass, -HALF + 0.09, 2.58, wz, { rx: Math.PI / 2, shadow: false }))
+  })
+  piece("decor", 5, (g) => {
+    // floor lamp between wardrobe and sofa
+    const lx = -2.12
+    const lz = -1.38
+    g.add(mesh(keep(new THREE.CylinderGeometry(0.14, 0.15, 0.03, 28)), mat.walnut, lx, 0.015, lz))
+    g.add(mesh(keep(new THREE.CylinderGeometry(0.011, 0.011, 1.42, 10)), mat.brass, lx, 0.73, lz))
+    const shade = mesh(keep(new THREE.CylinderGeometry(0.15, 0.2, 0.3, 32, 1, true)), mat.lampShade, lx, 1.55, lz)
+    shade.userData.glow = true
+    g.add(shade)
+  })
+  piece("decor", 6, (g) => {
+    // warm cove light along the top of both walls
+    const left = mesh(box(0.03, 0.025, ROOM - 0.1), mat.cove, -HALF + 0.03, WALL_H - 0.08, 0.02, { shadow: false })
+    const back = mesh(box(ROOM - 0.1, 0.025, 0.03), mat.cove, 0.02, WALL_H - 0.08, -HALF + 0.03, { shadow: false })
+    left.userData.cove = true
+    back.userData.cove = true
+    g.add(left, back)
+  })
   piece("decor", 0, (g) => {
     const r = mesh(keep(new THREE.PlaneGeometry(1.9, 2.6)), mat.rug, -1.0, 0.006, 0.2, { shadow: false, rx: -Math.PI / 2 })
     g.add(r)
@@ -531,7 +601,7 @@ function buildScene(scene, { lowPower }) {
   lamp.shadow.bias = -0.002
   scene.add(lamp)
 
-  return { disposables, drawn, groundMat, mat, lineMat, planMat, dashMat, gridMat, plan, walls, realWalls, ghostWalls, trims, windowGroup, floor, ghostFloor, pieces, scan, scanMat, hemi, sun, fill, lamp }
+  return { disposables, aoMat, drawn, groundMat, mat, lineMat, planMat, dashMat, gridMat, plan, walls, realWalls, ghostWalls, trims, windowGroup, floor, ghostFloor, pieces, scan, scanMat, hemi, sun, fill, lamp }
 }
 
 export default function ProcessRoom({ step, fallback }) {
@@ -557,7 +627,7 @@ export default function ProcessRoom({ step, fallback }) {
     renderer.toneMapping = THREE.ACESFilmicToneMapping
     renderer.toneMappingExposure = 1
     renderer.shadowMap.enabled = true
-    renderer.shadowMap.type = THREE.PCFShadowMap
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap
     renderer.setClearColor(0x000000, 0)
     mount.appendChild(renderer.domElement)
 
@@ -654,7 +724,7 @@ export default function ProcessRoom({ step, fallback }) {
         const halfW = halfH * camera.aspect
         right.setFromMatrixColumn(camera.matrixWorld, 0)
         upward.setFromMatrixColumn(camera.matrixWorld, 1)
-        // leave room at the top for the chat bubbles or the schedule card
+        // leave room at the top for the chat bubbles
         const shiftY = (minY + maxY) / 2 + reserveTop * 0.5
         goal.addScaledVector(right, ((minX + maxX) / 2) * halfW).addScaledVector(upward, shiftY * halfH)
         const spanX = (maxX - minX) / 2 / 0.9
@@ -692,7 +762,7 @@ export default function ProcessRoom({ step, fallback }) {
       anim.draw.set(s >= 0, t)
       Object.values(anim).forEach((a) => a.tick(dt, t, instant))
       world.pieces.forEach((item) => {
-        item.solid.set(item.kind === "furniture" ? s >= 4 : s >= 5, t)
+        item.solid.set(item.kind === "decor" ? s >= 5 : s >= 4, t)
         item.solid.tick(dt, t, instant)
       })
 
@@ -711,6 +781,7 @@ export default function ProcessRoom({ step, fallback }) {
         line.geometry.setDrawRange(0, Math.round(count * ease(local)))
       })
       world.groundMat.opacity = 0.9 * real
+      world.aoMat.opacity = real
       lerpColor.copy(BLUE).lerp(GOLD, real)
       world.lineMat.color.copy(lerpColor)
       world.planMat.color.copy(lerpColor)
@@ -745,15 +816,19 @@ export default function ProcessRoom({ step, fallback }) {
         const p = item.solid.p
         const drop = item.solid.target ? (1 - easeBack(p)) * 1.3 : 0
         item.group.position.y = drop
-        item.group.visible = p > 0.002 || (item.kind === "furniture" && wire > 0.002)
+        // while designing, furniture shows as a faint hologram inside its outline
+        const ghost = item.kind === "furniture" ? 0.18 * wire * (1 - p) : 0
+        item.group.visible = p > 0.002 || ghost > 0.002
         item.meshes.forEach((m) => {
-          setOpacity(m.material, Math.min(1, p * 1.6))
+          setOpacity(m.material, Math.max(Math.min(1, p * 1.6), ghost))
           m.castShadow = p > 0.98
           m.children.forEach((child) => {
             if (child.userData.wire) child.visible = wire > 0.002
           })
           if (m.userData.screen) m.material.emissiveIntensity = 0.35 * lights
           if (m.userData.bulb) m.material.emissiveIntensity = 6 * lights
+          if (m.userData.glow) m.material.emissiveIntensity = 1.6 * lights
+          if (m.userData.cove) m.material.emissiveIntensity = 3.2 * lights
         })
       })
       // wire material is shared with the walls' edges; use the brighter of the two
@@ -782,11 +857,11 @@ export default function ProcessRoom({ step, fallback }) {
       const baseAzimuth = Math.PI / 4
       const baseElevation = THREE.MathUtils.lerp(0.58, 1.12, top)
       const wallHeight = WALL_H * ease(anim.walls.p)
-      // keep clear the strip that the chat bubbles or the schedule card use
+      // keep clear the strip that the chat bubbles use
       if (s !== reserveStep || height !== reserveHeight) {
         reserveStep = s
         reserveHeight = height
-        const overlay = s === 0 ? mount.querySelector(".wp-chat") : s >= 3 && s < 5 ? mount.querySelector(".wp-plan-card") : null
+        const overlay = s === 0 ? mount.querySelector(".wp-chat") : null
         reserveGoal = overlay && height ? Math.min(0.5, Math.max(0, (2 * (overlay.offsetHeight + overlay.offsetTop + 10)) / height - 0.1)) : 0
       }
       reserveNow += (reserveGoal - reserveNow) * (instant ? 1 : 1 - Math.exp(-dt * 3.2))
@@ -843,15 +918,6 @@ export default function ProcessRoom({ step, fallback }) {
       <div className={`wp-chat ${step === 0 ? "is-on" : ""}`} aria-hidden="true">
         <span className="is-them"><i /><i /><i /></span>
         <span className="is-you">Our dream home…</span>
-      </div>
-      <div className={`wp-plan-card ${step >= 3 && step < 5 ? "is-on" : ""}`} aria-hidden="true">
-        <small>Schedule</small>
-        {["Design sign-off", "Material order", "Factory build", "Site install"].map((label, index) => (
-          <p key={label} style={{ "--i": index }}>
-            <span>{label}</span>
-            <i><b /></i>
-          </p>
-        ))}
       </div>
     </div>
   )
