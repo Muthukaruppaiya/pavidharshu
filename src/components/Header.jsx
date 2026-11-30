@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
-import { media, projects } from "../data/site"
+import { projects } from "../data/site"
 import { useScrollFrame, useSmooth } from "../scroll"
 
 // In the order they appear on the page.
@@ -9,7 +9,7 @@ const pages = [
   { id: "works", label: "Our Works", note: "Five finished homes", image: projects[0].cover },
   { id: "why", label: "Why Siriz", note: "Materials, made to last", image: projects[2].images[1].src },
   { id: "process", label: "Work Process", note: "From first call to move-in", image: projects[1].images[2].src },
-  { id: "before-after", label: "Before & After", note: "Every room, reimagined", image: media("img/projectwise-gallery-images/project -3/project-three-img-1.jpg") },
+  { id: "before-after", label: "Before & After", note: "Every room, reimagined", image: "/before%20after/transform-living-after.png" },
   { id: "recognition", label: "Recognition", note: "Four honours", image: "/awards/award-1.jpg" },
   { id: "instagram", label: "Instagram", note: "Reels from our sites", image: projects[4].images[3].src },
 ]

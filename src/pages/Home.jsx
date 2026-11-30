@@ -2,7 +2,7 @@ import { useEffect, useState, useRef } from "react"
 import { createPortal } from "react-dom"
 import ProcessRoom from "../components/ProcessRoom"
 import RoomView from "../components/RoomView"
-import { media, projects, studio } from "../data/site"
+import { projects, studio } from "../data/site"
 import { addScrollGuard, easeOutExpo, getLenis, useReveal, useSmooth, viewHeight } from "../scroll"
 import { useTitle } from "../useTitle"
 
@@ -494,15 +494,13 @@ function WhyContent({ face = false }) {
     <div className="mb-wrap" data-face={face ? "true" : undefined}>
       <div className="mb-ruler" aria-hidden="true" />
       <header className="mb-head">
-        <div className="mb-head-main">
+        {/* <div className="mb-head-main">
           <p className="mb-kicker">The Siriz material board</p>
           <h2 className="mb-title">Why <em>Siriz Interiors</em></h2>
-        </div>
+        </div> */}
         <div className="mb-head-side">
           <q className="mb-quote">We Design your Dream Home, the excellence of interior</q>
-          <p className="mb-lede">
-            Siriz Interiors provides a full range of planning and turnkey fit-out services in the interior industry.
-          </p>
+          
           <p className="mb-legend">
             <span>8 reasons</span><i /><span>1 studio</span>
           </p>
@@ -1021,18 +1019,44 @@ function CyclePage() {
 }
 
 // ---------- before / after ----------
-// `after` is the finished Siriz room. Add a real site photo as `before` for any
-// room and it is shown as is; until then the before side is the same frame
-// drained of colour and finish.
+// Photos live in public/before after. A room with both frames uses them as is.
+const baPhoto = (file) => `/before%20after/${file}`
 const BA_ROOMS = [
-  { name: "Entrance", note: "Foyer partition, art wall and lighting", after: media("img/projectwise-gallery-images/project -4/project-four-img-8.jpg") },
-  { name: "Living Room", note: "TV wall, false ceiling and seating", after: media("img/projectwise-gallery-images/project -1/project-one-img-10.jpg") },
-  { name: "Kitchen", note: "Modular kitchen with tall storage", after: media("img/projectwise-gallery-images/project -3/project-three-img-1.jpg") },
-  { name: "Dining Area", note: "Dining set, crockery unit and pendant", after: media("img/projectwise-gallery-images/project -5/project-five-img-7.jpg") },
-  { name: "Master Bedroom", note: "Bed wall, wardrobe and study corner", after: media("img/projectwise-gallery-images/project -4/project-four-img-5.jpg") },
-  { name: "Guest Bedroom", note: "Panelled bed wall and soft lighting", after: media("img/projectwise-gallery-images/project -3/project-three-img-3.jpg") },
-  { name: "Pooja Room", note: "Carved doors and a lit mandir", after: media("img/projectwise-gallery-images/project -4/project-four-img-4.jpg") },
-  { name: "Home Theatre", note: "Recliners, screen wall and acoustics", after: media("img/projectwise-gallery-images/project -5/project-five-img-11.jpg") },
+  {
+    name: "Living Room",
+    note: "The empty hall, then the finished living room",
+    before: baPhoto("transform-living-before.png"),
+    after: baPhoto("transform-living-after.png"),
+  },
+  {
+    name: "Kitchen",
+    note: "The bare counter, then the modular kitchen",
+    before: baPhoto("transform-kitchen-before.png"),
+    after: baPhoto("transform-kitchen-after.png"),
+  },
+  {
+    name: "Bedroom",
+    note: "The empty bedroom, then the finished room",
+    before: baPhoto("Gemini_Generated_Image_z2ecv7z2ecv7z2ec.png"),
+    after: baPhoto("Gemini_Generated_Image_tdqfg3tdqfg3tdqf.png"),
+  },
+  {
+    name: "Dining",
+    note: "The finished dining room",
+    after: baPhoto("Gemini_Generated_Image_46dybm46dybm46dy.png"),
+  },
+  {
+    name: "Pooja Room",
+    note: "The empty room, then the finished pooja",
+    before: baPhoto("Gemini_Generated_Image_9mo5zo9mo5zo9mo5.png"),
+    after: baPhoto("Gemini_Generated_Image_umnpn9umnpn9umnp.png"),
+  },
+  {
+    name: "Sit-out",
+    note: "The empty room, then the finished sit-out",
+    before: baPhoto("Gemini_Generated_Image_k1w244k1w244k1w2.png"),
+    after: baPhoto("Gemini_Generated_Image_lfk6y8lfk6y8lfk6.png"),
+  },
 ]
 
 function BeforeAfterPage() {
@@ -1098,8 +1122,10 @@ function BeforeAfterPage() {
   useEffect(() => {
     ;[active + 1, active - 1].forEach((index) => {
       const next = BA_ROOMS[(index + BA_ROOMS.length) % BA_ROOMS.length]
-      const img = new Image()
-      img.src = next.after
+      ;[next.before, next.after].filter(Boolean).forEach((src) => {
+        const img = new Image()
+        img.src = src
+      })
     })
   }, [active])
 

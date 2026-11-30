@@ -3701,30 +3701,32 @@ html.is-intro body { background: #f3f3f3; }
   --why-muted: #5c5348;
   --why-gold: #b8892f;
   --why-cream: #faf6ef;
-  padding: clamp(56px, 7vw, 96px) 0 clamp(64px, 8vw, 110px);
+  padding: calc(var(--header-h) + 28px) 0 clamp(64px, 8vw, 110px);
   color: var(--why-ink);
   background:
-    radial-gradient(70% 50% at 12% 0%, rgba(212, 175, 92, 0.14), transparent 55%),
-    radial-gradient(55% 40% at 92% 18%, rgba(120, 160, 190, 0.08), transparent 60%),
-    linear-gradient(180deg, #f7f8fa 0%, #ffffff 42%, #f3f5f8 100%);
+    radial-gradient(80% 42% at 50% 0%, rgba(255, 248, 236, 0.75), transparent 70%),
+    radial-gradient(42% 36% at 0% 42%, rgba(215, 180, 106, 0.28), transparent 72%),
+    radial-gradient(40% 32% at 100% 90%, rgba(168, 120, 47, 0.18), transparent 74%),
+    linear-gradient(180deg, #f6efe4 0%, #eadcc6 100%);
 }
 .mb-wrap { position: relative; max-width: 1240px; margin: 0 auto; padding: 0 clamp(18px, 4vw, 48px); }
 .mb-ruler { display: none; }
 .mb-head {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(260px, 0.85fr);
+  justify-items: center;
   gap: 20px 48px;
   align-items: start;
   margin-bottom: clamp(36px, 5vw, 64px);
-  text-align: left;
+  text-align: center;
 }
 .mb-head-main,
 .mb-head-side {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  text-align: left;
+  align-items: center;
+  text-align: center;
   min-width: 0;
+  width: min(100%, 40rem);
 }
 .mb-kicker {
   margin: 0 0 12px;
@@ -3765,7 +3767,7 @@ html.is-intro body { background: #f3f3f3; }
   font-weight: 500;
   font-size: clamp(1.25rem, 1.8vw, 1.6rem);
   line-height: 1.35;
-  text-align: left;
+  text-align: center;
   text-wrap: pretty;
   color: #243040;
 }
@@ -3784,14 +3786,14 @@ html.is-intro body { background: #f3f3f3; }
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: center;
   gap: 10px 14px;
   margin: 18px 0 0;
   font-family: var(--why-body);
   font-size: 0.7rem;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  text-align: left;
+  text-align: center;
   color: #9a7328;
 }
 .mb-legend i { width: 18px; height: 1px; background: var(--why-gold); }
@@ -5212,6 +5214,8 @@ html.is-intro body { background: #f3f3f3; }
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
+  width: min(100%, 1080px);
+  margin-inline: auto;
 }
 .why-tile {
   --x: 50%;
@@ -5431,7 +5435,19 @@ html.is-intro body { background: #f3f3f3; }
 
 /* Why Siriz on phones */
 @media (max-width: 760px) {
-  .why-sheet { padding-top: 44px; }
+  .why-sheet { padding-top: calc(var(--header-h) + 16px); }
+  .mb-head,
+  .mb-head-side,
+  .mb-quote,
+  .mb-legend { text-align: center; }
+  .mb-head-side { align-items: center; width: 100%; }
+  .mb-quote {
+    margin-inline: auto;
+    padding-left: 0;
+    border-left: 0;
+  }
+  .mb-legend { justify-content: center; }
+  .mb-grid { width: 100%; }
   .mb-wrap::before {
     content: "";
     position: absolute;
@@ -5444,10 +5460,12 @@ html.is-intro body { background: #f3f3f3; }
   .mb-kicker { margin-bottom: 8px; font-size: 0.64rem; }
   .mb-title { font-size: 2.55rem; line-height: 0.96; }
   .mb-quote {
-    padding-left: 14px;
-    border-left: 2px solid var(--why-gold, #b8892f);
+    margin-inline: auto;
+    padding-left: 0;
+    border-left: 0;
     font-size: 1.12rem;
     line-height: 1.35;
+    text-align: center;
   }
   .mb-lede { margin-top: 10px; font-size: 0.9rem; line-height: 1.55; color: var(--why-muted, #5c5348); }
   .mb-legend { margin-top: 14px; gap: 8px; }
