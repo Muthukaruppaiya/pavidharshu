@@ -427,20 +427,40 @@ function rise(start, end, value) {
   return t * t * (3 - 2 * t)
 }
 
-// The cursor lights the gold rim of whichever tile it is near.
-function spotlight(event) {
-  event.currentTarget.querySelectorAll(".why-tile").forEach((tile) => {
-    const rect = tile.getBoundingClientRect()
-    tile.style.setProperty("--x", `${event.clientX - rect.left}px`)
-    tile.style.setProperty("--y", `${event.clientY - rect.top}px`)
-  })
-}
-
 function WhyContent({ face = false }) {
   // Both copies use the same tags so they rise together. The face copy is what
   // shows through the letters; it is aria-hidden and inert.
   const reasons = [...WHY_LEFT, ...WHY_RIGHT]
   const gridRef = useRef(null)
+  const hotRef = useRef(null)
+
+  const setHot = (tile) => {
+    if (face || hotRef.current === tile) return
+    hotRef.current?.classList.remove("is-hot")
+    hotRef.current = tile || null
+    tile?.classList.add("is-hot")
+  }
+
+  // Hover: light the card under the cursor and aim its highlight (no click needed).
+  const onPointerMove = (event) => {
+    if (face || event.pointerType === "touch") return
+    const tiles = [...event.currentTarget.querySelectorAll(".why-tile")]
+    let under = null
+    tiles.forEach((tile) => {
+      const rect = tile.getBoundingClientRect()
+      tile.style.setProperty("--x", `${event.clientX - rect.left}px`)
+      tile.style.setProperty("--y", `${event.clientY - rect.top}px`)
+      if (
+        event.clientX >= rect.left &&
+        event.clientX <= rect.right &&
+        event.clientY >= rect.top &&
+        event.clientY <= rect.bottom
+      ) {
+        under = tile
+      }
+    })
+    setHot(under)
+  }
 
   // Touch screens have no hover, so the tiles take turns lighting up while the
   // board is on screen. The face copy stays still so the swap is seamless.
@@ -488,9 +508,35 @@ function WhyContent({ face = false }) {
           </p>
         </div>
       </header>
-      <div className={`mb-grid${face ? " is-face" : ""}`} ref={gridRef} onPointerMove={face ? undefined : spotlight}>
+      <div
+        className={`mb-grid${face ? " is-face" : ""}`}
+        ref={gridRef}
+        onPointerMove={face ? undefined : onPointerMove}
+        onPointerLeave={face ? undefined : () => setHot(null)}
+      >
         {reasons.map((item, index) => (
-          <article className="why-tile" key={item.title} style={{ "--i": index }} tabIndex={face ? undefined : 0}>
+          <article
+            className="why-tile"
+            key={item.title}
+            style={{ "--i": index }}
+            tabIndex={face ? undefined : 0}
+            onPointerEnter={
+              face
+                ? undefined
+                : (event) => {
+                    if (event.pointerType === "touch") return
+                    setHot(event.currentTarget)
+                  }
+            }
+            onFocus={face ? undefined : (event) => setHot(event.currentTarget)}
+            onBlur={
+              face
+                ? undefined
+                : (event) => {
+                    if (hotRef.current === event.currentTarget) setHot(null)
+                  }
+            }
+          >
             <div className="why-tile-top">
               <span className="why-tile-ic" aria-hidden="true">
                 <svg viewBox="0 0 24 24">{item.mark}</svg>
@@ -694,7 +740,7 @@ function WhyPage() {
           <p className="why-cue" ref={hintRef}>Scroll</p>
         </div>
       </div>
-      <div className="why-sheet" ref={sheetRef} data-tone="dark">
+      <div className="why-sheet" ref={sheetRef} data-header="light" data-tone="light">
         <WhyContent />
       </div>
     </section>
