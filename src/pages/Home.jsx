@@ -361,6 +361,9 @@ export default function Home() {
       <BeforeAfterPage />
       <RecognitionPage />
       <InstagramPage />
+      <GuidesPage />
+      <ClientsPage />
+      <ContactPage />
     </>
   )
 }
@@ -1629,6 +1632,272 @@ function RecognitionPage() {
   )
 }
 
+const GUIDE_PHOTO = {
+  a: "/guides/guides3.jpg",
+  b: "/guides/guides4.jpg",
+}
+
+const GUIDE_GROUPS = [
+  {
+    title: "Interior Design Guides",
+    cards: [
+      { title: "A Guide to Kids' Bedroom Interior Design", text: "Design playful, functional, and safe spaces where kids can grow and thrive.", image: GUIDE_PHOTO.a },
+      { title: "Another Interior Design Guide", text: "Explore unique ideas for redesigning your space with practical and stylish solutions…", image: GUIDE_PHOTO.b },
+    ],
+  },
+  {
+    title: "Kids Room Interior Design Guides",
+    cards: [
+      { title: "A Guide To Kids Bedroom Interior Design", text: "Kids bedroom cannot follow the same design and decor ideas that favour the…", image: GUIDE_PHOTO.a },
+      { title: "Another Interior Design Guide", text: "Explore unique ideas for redesigning your space with practical and stylish solutions…", image: GUIDE_PHOTO.b },
+    ],
+  },
+  {
+    title: "Modular Kitchen Design Guides",
+    cards: [
+      { title: "Modular Kitchen Design Guides", text: "Create sleek, efficient kitchens tailored for modern living.", image: GUIDE_PHOTO.a },
+      { title: "Another Interior Design Guide", text: "Explore unique ideas for redesigning your space with practical and stylish solutions…", image: GUIDE_PHOTO.b },
+    ],
+  },
+  {
+    title: "Bedroom Interior Design Guides",
+    cards: [
+      { title: "Bedroom Interior Design Guides", text: "Transform your bedroom into a serene retreat for ultimate relaxation.", image: GUIDE_PHOTO.a },
+      { title: "Another Interior Design Guide", text: "Explore unique ideas for redesigning your space with practical and stylish solutions…", image: GUIDE_PHOTO.b },
+    ],
+  },
+  {
+    title: "Living Room Interior Design Guides",
+    cards: [
+      { title: "Living Room Interior Design Guides", text: "Craft welcoming spaces perfect for family time and entertaining guests.", image: GUIDE_PHOTO.a },
+      { title: "Another Interior Design Guide", text: "Explore unique ideas for redesigning your space with practical and stylish solutions…", image: GUIDE_PHOTO.b },
+    ],
+  },
+  {
+    title: "Study Room Interior Design Guides",
+    cards: [
+      { title: "Study Room Interior Design Guides", text: "Design focused, clutter-free study areas that inspire productivity.", image: GUIDE_PHOTO.b },
+      { title: "Another Interior Design Guide", text: "Explore unique ideas for redesigning your space with practical and stylish solutions…", image: GUIDE_PHOTO.a },
+    ],
+  },
+  {
+    title: "Dining Room Interior Design Guides",
+    cards: [
+      { title: "Dining Room Interior Design Guides", text: "Enhance dining experiences with elegant, well-designed spaces.", image: GUIDE_PHOTO.b },
+      { title: "Another Interior Design Guide", text: "Explore unique ideas for redesigning your space with practical and stylish solutions…", image: GUIDE_PHOTO.a },
+    ],
+  },
+  {
+    title: "Balcony Design Guides",
+    cards: [
+      { title: "Balcony Design Guides", text: "Convert balconies into cozy corners for leisure and relaxation.", image: GUIDE_PHOTO.a },
+      { title: "Another Interior Design Guide", text: "Explore unique ideas for redesigning your space with practical and stylish solutions…", image: GUIDE_PHOTO.b },
+    ],
+  },
+  {
+    title: "Materials And Finishes",
+    cards: [
+      { title: "Materials And Finishes", text: "Choose premium-quality materials for durable and stylish interiors.", image: GUIDE_PHOTO.a },
+      { title: "Another Interior Design Guide", text: "Explore unique ideas for redesigning your space with practical and stylish solutions…", image: GUIDE_PHOTO.b },
+    ],
+  },
+]
+
+function GuidesPage() {
+  return (
+    <section className="guide-page" id="guides" aria-label="Guides" data-header="light">
+      <div className="guide-sheet">
+        <p className="guide-kicker">Guides</p>
+        <h2>Home Interiors Guides</h2>
+        <p className="guide-lead">
+          At Siriz Interiors, we bring your dreams to life with innovative designs and unmatched quality. With international standards, we create personalized interiors that reflect your unique style.
+        </p>
+        <ul className="guide-tiles">
+          {GUIDE_GROUPS.flatMap((group) => group.cards.map((card) => (
+            <li key={`${group.title}-${card.title}`}>
+              <img src={card.image} alt="" />
+              <div>
+                <em>{group.title}</em>
+                <strong>{card.title}</strong>
+                <p>{card.text}</p>
+              </div>
+            </li>
+          )))}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
+const CLIENTS = [
+  { name: "Ganesh Anand C", quote: "One of the best architect, who listens to the client's preference and enhance it to the current trend. An ideal person if you expect a quality work." },
+  { name: "Sorna KS", quote: "Great work. Ideas are nice. Committed to best output and budget friendly." },
+  { name: "Saravanan Vinayagam", quote: "They did the works on time and committed to work, skilled workers were included in the jobs. Good and proper response for our queries. Excellent team." },
+  { name: "Saravanan Vinayagam", quote: "Best performance. Great work. On time delivery." },
+  { name: "Amruth", quote: "Best interior designer. he done A very good job.best and cheap.my shop is like mall now." },
+  { name: "Prakash Ranganathan", quote: "Best service.very innovative ,satisfied with the service.and also budget friendly" },
+  { name: "Nasreen Fathima", quote: "He makes the Clever design and the final look is great." },
+  { name: "Kamar Kabir", quote: "Positive: Punctuality, Best interiors & punchuvality design consultant" },
+  { name: "Vimal M", quote: "Punctuality, Quality, Value, Nice worth 👌👍" },
+  { name: "Fearless_ rider", quote: "Superbb" },
+  { name: "Zhahir Hussain", quote: "Positive: Punctuality, Quality, Responsiveness, Value" },
+]
+
+function ClientsPage() {
+  const total = CLIENTS.length
+  const [index, setIndex] = useState(0)
+  const [shift, setShift] = useState(0)
+  const [dragging, setDragging] = useState(false)
+  const drag = useRef(null)
+  const go = (step) => setIndex((current) => (current + step + total) % total)
+
+  useEffect(() => {
+    if (reduced()) return undefined
+    const timer = window.setInterval(() => {
+      if (drag.current) return
+      setIndex((current) => (current + 1) % total)
+    }, 5600)
+    return () => window.clearInterval(timer)
+  }, [total])
+
+  const onDown = (event) => {
+    if (event.button != null && event.button !== 0) return
+    drag.current = { x: event.clientX, y: event.clientY, dx: 0, sideways: false }
+  }
+  const onMove = (event) => {
+    if (!drag.current) return
+    const dx = event.clientX - drag.current.x
+    const dy = event.clientY - drag.current.y
+    if (!drag.current.sideways) {
+      if (Math.abs(dy) > Math.abs(dx)) return
+      if (Math.abs(dx) < 8) return
+      drag.current.sideways = true
+      setDragging(true)
+      event.currentTarget.setPointerCapture?.(event.pointerId)
+    }
+    drag.current.dx = dx
+    setShift(dx)
+  }
+  const onUp = () => {
+    if (!drag.current) return
+    const dx = drag.current.sideways ? drag.current.dx || 0 : 0
+    drag.current = null
+    setDragging(false)
+    setShift(0)
+    if (dx > 72) go(-1)
+    else if (dx < -72) go(1)
+  }
+
+  return (
+    <section className="say-page" id="clients" aria-label="What clients say" data-header="light">
+      <div className="say-copy">
+        <p className="say-kicker">What clients say</p>
+        <h2>Notes from the people who hired us.</h2>
+        <p>Drag a card, or use the arrows, to read the next one. These are the words left on the studio page.</p>
+        <div className="say-nav">
+          <button type="button" onClick={() => go(-1)} aria-label="Previous note">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6" /></svg>
+          </button>
+          <span>{String(index + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}</span>
+          <button type="button" onClick={() => go(1)} aria-label="Next note">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6l6 6-6 6" /></svg>
+          </button>
+        </div>
+      </div>
+      <div
+        className={`say-deck ${dragging ? "is-dragging" : ""}`}
+        onPointerDown={onDown}
+        onPointerMove={onMove}
+        onPointerUp={onUp}
+        onPointerCancel={onUp}
+      >
+        {CLIENTS.map((client, item) => {
+          const offset = (item - index + total) % total
+          if (offset > 2) return null
+          const front = offset === 0
+          return (
+            <article
+              className={front ? "say-card is-front" : "say-card"}
+              key={`${client.name}-${item}`}
+              style={{
+                "--o": offset,
+                zIndex: 8 - offset,
+                transform: front ? `translateX(${shift}px) rotate(${shift / 28}deg)` : undefined,
+              }}
+              aria-hidden={front ? undefined : true}
+            >
+              <span className="say-mark" aria-hidden="true">“</span>
+              <p>{client.quote}</p>
+              <strong>{client.name}</strong>
+            </article>
+          )
+        })}
+      </div>
+      <div className="say-dots" role="tablist" aria-label="Client notes">
+        {CLIENTS.map((client, item) => (
+          <button
+            key={`${client.name}-${item}`}
+            type="button"
+            role="tab"
+            aria-selected={item === index}
+            aria-label={client.name}
+            className={item === index ? "is-on" : ""}
+            onClick={() => setIndex(item)}
+          />
+        ))}
+      </div>
+    </section>
+  )
+}
+
+function ContactPage() {
+  return (
+    <section className="contact-page" id="contact" aria-label="Contact us" data-header="light">
+      <div className="contact-copy">
+        <p className="contact-kicker">Contact us</p>
+        <h2>Speak with the studio.</h2>
+        <p>Siriz Interiors has successfully provided a full range of planning and turnkey fit-out services in the interior industry.</p>
+      </div>
+      <div className="iphone">
+        <i className="iphone-island" aria-hidden="true" />
+        <div className="iphone-screen">
+          <p className="iphone-label">Siriz Interiors</p>
+          <h3>Contact</h3>
+          <div className="ios-group">
+            <a className="ios-row" href={studio.phoneHref}>
+              <span className="ios-ico is-call" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M7 3.8h2.2l1.2 3-1.6 1a12.5 12.5 0 0 0 6.4 6.4l1-1.6 3 1.2V16a2.2 2.2 0 0 1-2.4 2.2A14.8 14.8 0 0 1 4.8 6.2 2.2 2.2 0 0 1 7 3.8z" /></svg>
+              </span>
+              <span><b>Call</b><small>{studio.phone}</small></span>
+              <svg className="ios-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+            </a>
+            <a className="ios-row" href={studio.whatsapp} target="_blank" rel="noreferrer">
+              <span className="ios-ico is-wa" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M12 3.6A8.2 8.2 0 0 0 5.2 16.3L4 20.4l4.2-1.1A8.2 8.2 0 1 0 12 3.6zm4.6 11.6c-.2.6-1.2 1.1-1.6 1.1-.4.1-.9.2-2.6-.6-2.2-.9-3.6-3.2-3.7-3.3-.1-.2-.9-1.2-.9-2.3s.6-1.6.8-1.8.4-.3.6-.3h.4c.1 0 .3 0 .5.4.2.5.6 1.6.7 1.7.1.1.1.3 0 .4l-.3.4c-.1.1-.2.3-.1.5.2.4.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.4.2.1.4.1.5-.1l.6-.7c.2-.2.3-.2.5-.1l1.6.8c.2.1.4.2.4.3.1.2 0 .7-.2 1.1z" /></svg>
+              </span>
+              <span><b>WhatsApp</b><small>Message the studio</small></span>
+              <svg className="ios-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+            </a>
+            <a className="ios-row" href={`mailto:${studio.email}`}>
+              <span className="ios-ico is-mail" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M4 6.5h16v11H4z" /><path d="M4.5 7l7.5 6L19.5 7" /></svg>
+              </span>
+              <span><b>Email</b><small>{studio.email}</small></span>
+              <svg className="ios-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+            </a>
+            <p className="ios-row">
+              <span className="ios-ico is-pin" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M12 21s6-5.2 6-10a6 6 0 1 0-12 0c0 4.8 6 10 6 10z" /><circle cx="12" cy="11" r="2.2" /></svg>
+              </span>
+              <span><b>Studio</b><small>{studio.location}</small></span>
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
 const IG_REELS = [
   { code: "DfW20R5Sixw", file: "reel-1.mp4" },
   { code: "DebFUlPyhch", file: "reel-2.mp4" },
@@ -2178,6 +2447,12 @@ function usePageTurn(transportRef) {
       if (award) stops.push(award.offsetTop)
       const instagram = document.querySelector(".ig-page")
       if (instagram) stops.push(instagram.offsetTop)
+      const guides = document.querySelector(".guide-page")
+      if (guides) stops.push(guides.offsetTop)
+      const clients = document.querySelector(".say-page")
+      if (clients) stops.push(clients.offsetTop)
+      const contact = document.querySelector(".contact-page")
+      if (contact) stops.push(contact.offsetTop)
       stops.push(Math.max(0, document.documentElement.scrollHeight - view))
       const first = folio ? folio.offsetTop : 0
       const sorted = [...new Set(stops.map((stop) => Math.round(stop)))].filter((stop) => stop >= first).sort((x, z) => x - z)
@@ -2273,6 +2548,21 @@ function usePageTurn(transportRef) {
       else startGlide(pending)
     }
 
+    // Inside the guides page the wheel and the finger scroll the tiles normally.
+    // A gesture at the top still returns to the page before, and one at the bottom
+    // still continues to the footer.
+    const guideFree = (direction) => {
+      const guides = document.querySelector(".guide-page")
+      if (!guides || !direction) return false
+      const view = viewHeight()
+      const top = guides.offsetTop
+      const end = top + guides.offsetHeight - view
+      if (end <= top + 8) return false
+      const y = window.scrollY
+      if (direction > 0) return y >= top - 2 && y < end - 48
+      return y > top + 48 && y <= end + 2
+    }
+
     const blocked = () => document.querySelector(".menu.is-open")
     const locked = () => document.documentElement.classList.contains("is-scroll-locked")
     const ownScroll = (target) => target?.closest?.(".bot-panel, .bot-stage, .work-pop, .menu, [data-lenis-prevent]")
@@ -2285,6 +2575,7 @@ function usePageTurn(transportRef) {
       if (animating) return false
       const direction = data.deltaY > 0 ? 1 : data.deltaY < 0 ? -1 : 0
       if (!direction) return true
+      if (guideFree(direction)) return true
       return !insideReel(direction) && !folioHold(direction) && pageTarget(direction) == null
     })
 
@@ -2293,6 +2584,7 @@ function usePageTurn(transportRef) {
       if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return
       const direction = event.deltaY > 0 ? 1 : event.deltaY < 0 ? -1 : 0
       if (!direction) return
+      if (guideFree(direction)) return
       if (animating) {
         event.preventDefault()
         return
@@ -2334,13 +2626,14 @@ function usePageTurn(transportRef) {
       touchX = event.touches[0].clientX
     }
     // A mostly sideways swipe on the award rail moves the rail only.
-    const railSwipe = (event, point) => Boolean(event.target?.closest?.(".award-rail, .ig-track, .ba-frame, .ba-list"))
+    const railSwipe = (event, point) => Boolean(event.target?.closest?.(".award-rail, .ig-track, .ba-frame, .ba-list, .say-deck"))
       && Math.abs(point.clientX - touchX) > Math.abs(point.clientY - touchY)
 
     const onTouchMove = (event) => {
       if (blocked() || locked() || ownScroll(event.target)) return
       if (railSwipe(event, event.touches[0])) return
       const direction = touchY - event.touches[0].clientY >= 0 ? 1 : -1
+      if (guideFree(direction)) return
       if (animating || insideReel(direction) || folioHold(direction) || pageTarget(direction) != null) {
         if (event.cancelable) event.preventDefault()
       }
@@ -2352,6 +2645,7 @@ function usePageTurn(transportRef) {
       const delta = touchY - event.changedTouches[0].clientY
       if (Math.abs(delta) < 28) return
       const direction = delta > 0 ? 1 : -1
+      if (guideFree(direction)) return
       if (animating || armed) return
       if (insideReel(direction)) {
         holdWheel(8000)
